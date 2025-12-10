@@ -16,7 +16,7 @@ Ziel dieses Projekts ist die Implementierung eines sichern Online-Passwort-Manag
 4. Session-Management mit automatischem Timeout (15 Minuten)
 5. Audit-Logging aller sicherheitskritischen Aktionen
 
-Auf die Security Requirements wird in der [SecurityRequirements.md](SecurityRequirements.md) im Detail eingegangen.
+Auf die Security Requirements wird in der [SecurityRequirements.md](SecurityRequirements) im Detail eingegangen.
 
 ### 1.4. Tech-Stack 
 Dieser Abschnitt beschreibt den für dieses Projekt verwendeten Tech-Stack, untergliedert in Backend & Frontend.
