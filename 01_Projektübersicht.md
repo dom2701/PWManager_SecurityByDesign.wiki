@@ -12,7 +12,7 @@ Ziel dieses Projekts ist die Implementierung eines sichern Online-Passwort-Manag
 ### 1.3. Definiert Security Requirements
 1. Sichere Speicherung von Passwörtern und Zugangsdaten
 2. Passwort-Generator für starke und zufällige Passwörter
-**3. Automatisches Löschen der Passwörter aus der Zwischenablage**
+3. Automatisches Löschen der Passwörter aus der Zwischenablage
 4. Session-Management mit automatischem Timeout (15 Minuten)
 5. Audit-Logging aller sicherheitskritischen Aktionen
 
