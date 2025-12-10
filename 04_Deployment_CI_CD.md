@@ -23,27 +23,80 @@
 ### 4.2.1. Struktur des Repository
 
 #### 4.2.1.1. Frontend-Verzeichnis (`/frontend/`)
-* Quellcode der Node.js-Anwendung
-    * `/frontend/src/`: Hauptquellcode (z.B. Komponenten, Views, Redux-Store)
-    * `/frontend/tests/`: Unit- und E2E-Tests
-    * `/frontend/Dockerfile`: Konfiguration für den Container-Build
-    * `/frontend/package.json`: Abhängigkeiten und Skripte
+     `/api/v1/auth/`
+        `├── login`
+        `├── logout`
+        `├── refresh`
+        `└── session`
+    `/api/v1/users/`
+        `├── register`
+        `├── profile`
+        `├── password-reset`
+        `└── delete`
+    `/api/v1/vaults/`
+        `├── list`
+        `├── create`
+        `├── update`
+        `└── delete`
+    `/api/v1/entries/`
+        `├── create`
+        `├── read`
+        `├── update`
+        `└── delete`
+    `/api/v1/mfa/`
+        `├── enable`
+        `├── disable`
+        `└── verify`
 
 #### 4.2.1.2. Backend-Verzeichnis (`/backend/`)
-* Quellcode der Go-Anwendung
-    * `/backend/cmd/`: Hauptprogramm-Dateien (main)
-    * `/backend/internal/`: Interne Pakete (Business-Logik, Datenbank-Anbindung)
-    * `/backend/pkg/`: Wiederverwendbare externe Pakete
-    * `/backend/Dockerfile`: Konfiguration für den Container-Build
-    * `/backend/go.mod`, `/backend/go.sum`: Abhängigkeitsverwaltung
+    `/api/v1/auth/`
+        `├── login`
+        `├── logout`
+        `├── refresh`
+        `└── session`
+    `/api/v1/users/`
+        `├── register`
+        `├── profile`
+        `├── password-reset`
+        `└── delete`
+    `/api/v1/vaults/`
+        `├── list`
+        `├── create`
+        `├── update`
+        `└── delete`
+    `/api/v1/entries/`
+        `├── create`
+        `├── read`
+        `├── update`
+        `└── delete`
+    `/api/v1/mfa/`
+        `├── enable`
+        `├── disable`
+        `└── verify`
 
 #### 4.2.1.3. Infrastruktur, Pipeline und Artefakte
-* `/infrastructure/`: Manifeste und Helm-Charts für Kubernetes (`k8s/`)
-* `/pipeline/`: Konfiguration der CI/CD-Pipeline
-* `/evidence/`: Berichte der Pipeline-Runs
-    * `/evidence/run/`: Run-Logs der Pipeline
-    * `/evidence/sast/`: SAST-Berichte aller Runs
-    * `/evidence/sbom/`: SBOM-Berichte aller Runs
-    * `/evidence/secrets/`: Secret-Berichte aller Runs
-    * `/evidence/signing/`: Signing/Verify-Berichte aller Runs
+    `/api/v1/auth/`
+        `├── login`
+        `├── logout`
+        `├── refresh`
+        `└── session`
+    `/api/v1/users/`
+        `├── register`
+        `├── profile`
+        `├── password-reset`
+        `└── delete`
+    `/api/v1/vaults/`
+        `├── list`
+        `├── create`
+        `├── update`
+        `└── delete`
+    `/api/v1/entries/`
+        `├── create`
+        `├── read`
+        `├── update`
+        `└── delete`
+    `/api/v1/mfa/`
+        `├── enable`
+        `├── disable`
+        `└── verify`
 * **Root-Dateien:** `VERSION.txt`, `README.md`, `Makefile`
