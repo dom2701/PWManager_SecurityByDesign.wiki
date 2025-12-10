@@ -19,7 +19,7 @@ Ziel dieses Projekts ist die Implementierung eines sichern Online-Passwort-Manag
 --> Auf die Security Requirements wird in der [SecurityRequirements.md](SecurityRequirements) im Detail eingegangen.
 
 ### 1.4. Tech-Stack 
-Dieser Abschnitt beschreibt den für dieses Projekt verwendeten Tech-Stack, untergliedert in Backend & Frontend.
+Dieser Abschnitt beschreibt den für dieses Projekt verwendeten Tech-Stack, untergliedert in Backend, Frontend & Infrastruktur.
 
 #### 1.4.1. 💻 Backend-Technologien
 Golang
