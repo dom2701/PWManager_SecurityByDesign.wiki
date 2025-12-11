@@ -5,8 +5,7 @@ Diese Seite dient als Einstiegspunkt in diese Projektdokumentation. Sie soll ein
 Ziel dieses Projekts ist die Implementierung eines sichern Online-Passwort-Manager zur zentralen Verwaltung und Verschlüsselung von Zugangsdaten für Privatpersonen. Das Backend basiert auf Golang und einer SQL-Datenbank, die API-Endpoints und Datenspeicherung bereitstellen. Das Frontend wird mit React und TailwindCSS entwickelt und bietet dadurch eine intuitive, responsive Benutzeroberfläche.
 
 ### 1.2. Architektur-Schaubild
-
-[Image of the software architecture diagram]
+<img width="1161" height="785" alt="Architekturdiagramm" src="https://github.com/user-attachments/assets/ad2eecaa-aa48-4c54-9c97-fb877eb0b0e3" />
 
 
 ### 1.3. Definiert Security Requirements
