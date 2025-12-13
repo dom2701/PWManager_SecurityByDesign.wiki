@@ -68,9 +68,23 @@ Die Analyse betrachtet Bedrohungen über die Vertrauensgrenze "Client <-> Backen
 | **E**levation of Privilege | API / Frontend / User Input | CSRF-Angriffe zwingen authentifizierten User zu ungewollten Aktionen. | Nicht umgesetzt | **Teilweise Mitigation**: `SameSite=Lax` Cookies bieten einen Basisschutz. Vollständige CSRF-Token-Validierung wurde zugunsten der Entwicklungsgeschwindigkeit zurückgestellt und ist für v2 geplant. |
 
 ### 2.2.3. Attack Tree (Worst Case: "Compromise Backend")
-
 Das Szenario betrachtet den Fall, dass ein Angreifer volle Kontrolle über den Backend-Container erlangt (z.B. durch RCE).
 
 **Ziel:** Entschlüsselung der Tresore aller Benutzer.
+
+Der Attack Tree ist aufgrund Darstellungsproblemen unter https://github.com/user-attachments/assets/d645b8ad-3c56-4a53-8cce-1fc076d731fe zu finden.
+
+### 2.2.4 Branch-Details
+Hier werden die einzelnen Branches im Detail beschrieben.
+
+#### 2.2.4.1 Branch 1: Master Password Stealing
+
+#### 2.2.4.2 Branch 2: Session Hijacking
+
+#### 2.2.4.3 Branch 3: Database Breach
+
+#### 2.2.4.4 Branch 4: Supply Chain Attack
+
+
 
 **Fazit:** Durch das Zero-Knowledge-Design ist das Backend selbst kein "Single Point of Failure" für die Vertraulichkeit der gespeicherten Daten, solange der Client-Code vertrauenswürdig bleibt. Der kritische Pfad verlagert sich auf die Integrität der Frontend-Auslieferung (Supply Chain Attack).
