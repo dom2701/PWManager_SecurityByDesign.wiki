@@ -73,17 +73,63 @@ Das Szenario betrachtet den Fall, dass ein Angreifer volle Kontrolle über den B
 
 **Ziel:** Entschlüsselung der Tresore aller Benutzer.
 
-*   **Angriffspfad 1: Direkter Datenbank-Zugriff (Erfolglos)**
-    *   1.1. Angreifer extrahiert DB-Credentials aus Environment-Variablen.
-    *   1.2. Angreifer dumpt `vault_entries` Tabelle.
-    *   1.3. Ergebnis: Nur AES-verschlüsselte Blobs. Ohne Master-Passwörter der User wertlos.
-    *   *Gegenmaßnahme:* Zero-Knowledge Architektur (Implementiert).
-
-*   **Angriffspfad 2: Manipulation der Auslieferung (Kritisch)**
-    *   2.1. Angreifer kontrolliert Backend-Server.
-    *   2.2. Angreifer modifiziert die API-Antworten oder (falls Backend Frontend ausliefert) den Frontend-Code.
-    *   2.3. **Ziel:** Einschleusen von bösartigem JavaScript (XSS) in den Browser des Opfers.
-    *   2.4. Das manipulierte Skript greift das Master-Passwort *während der Eingabe* ab und sendet es an den Angreifer.
-    *   *Gegenmaßnahme:* Content Security Policy (CSP) und Subresource Integrity (SRI). (Aktuell nicht strikt implementiert).
+[ROOT GOAL] Zugriff auf sensible Vault-Daten aller Nutzer erhalten (OR)
+│
+├── 1.0 🔑 Master Password Stealing (Client-Side Attack) (OR)
+│   │   *Ziel: Abfangen des Klartext-Passworts.*
+│   │
+│   ├── 1.1 XSS-Angriff zur Extraktion des Master PW (OR)
+│   │   ├── 1.1.1 Stored XSS in einem Vault Entry
+│   │   └── 1.1.2 Reflected XSS über URL-Parameter
+│   │
+│   ├── 1.2 Keylogger auf User-Gerät installieren (AND)
+│   │   ├── 1.2.1 Malware auf dem Endgerät installieren
+│   │   ├── 1.2.2 Master Password bei Eingabe abfangen
+│   │   └── 1.2.3 Gespeichertes PW an C2-Server exfiltrieren
+│   │
+│   └── 1.3 Phishing zur Erlangung des Master PW (OR) (KRITISCH)
+│       ├── 1.3.1 Fake Login-Seite erstellen und Link versenden
+│       └── 1.3.2 Social Engineering für den Master PW Reset
+│
+├── 2.0 💻 Session Hijacking (API-Level Attack) (OR)
+│   │   *Ziel: Übernahme einer aktiven User-Session.*
+│   │
+│   ├── 2.1 CSRF-Attacke (Cross-Site Request Forgery) (AND)
+│   │   ├── 2.1.1 Malicious Website hostet CSRF-Payload
+│   │   └── 2.1.2 Opfer klickt auf Link, während eingeloggt
+│   │
+│   ├── 2.2 Session Cookie Theft (AND)
+│   │   ├── 2.2.1 XSS-Injection gelingt (siehe 1.1)
+│   │   └── 2.2.2 Session Cookie via `document.cookie` extrahieren (Bedingung: `HttpOnly` fehlt?)
+│   │
+│   └── 2.3 Man-in-the-Middle (MitM) auf HTTPS (AND)
+│       ├── 2.3.1 TLS-Zertifikat kompromittieren
+│       └── 2.3.2 Session Cookie aus entschlüsseltem Stream extrahieren
+│
+├── 3.0 💾 Database Breach (Infrastructure Attack) (OR)
+│   │   *Ziel: Direkter Zugriff auf Backend-Datenbanken.*
+│   │
+│   ├── 3.1 SQL Injection im Backend-API (OR)
+│   │   ├── 3.1.1 Union-Injection zur Daten-Extraktion
+│   │   └── 3.1.2 Blind- oder Time-based SQLi zum Erraten von Hashes
+│   │
+│   ├── 3.2 Direkter Zugriff auf PostgreSQL (AND)
+│   │   ├── 3.2.1 Backend-Container via Exploit kompromittieren
+│   │   └── 3.2.2 Datenbank-Traffic mitsniffen (Bedingung: DB-SSL muss deaktiviert sein)
+│   │
+│   └── 3.3 Redis Session Cache Breach (AND)
+│       ├── 3.3.1 Redis-Container oder Host-Node kompromittieren
+│       └── 3.3.2 Alle Session Keys auslesen
+│
+└── 4.0 ⛓️ Supply Chain Attack (Integrity Attack) (OR)
+    │   *Ziel: Malicious Code in den ausgelieferten Client injizieren.*
+    │
+    ├── 4.1 Dependency Poisoning (AND) (HOCHRISIKO)
+    │   ├── 4.1.1 Typosquatting eines beliebten npm-Pakets
+    │   └── 4.1.2 Backdoor-Code in Frontend-Build injizieren
+    │
+    └── 4.2 Kompromittiertes Docker Base Image (OR)
+        ├── 4.2.1 Malicious Code in offizielles Base Image einschleusen
+        └── 4.2.2 CI/CD-Pipeline kompromittieren (z.B. GitHub Actions)
 
 **Fazit:** Durch das Zero-Knowledge-Design ist das Backend selbst kein "Single Point of Failure" für die Vertraulichkeit der gespeicherten Daten, solange der Client-Code vertrauenswürdig bleibt. Der kritische Pfad verlagert sich auf die Integrität der Frontend-Auslieferung (Supply Chain Attack).
