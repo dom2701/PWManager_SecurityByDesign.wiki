@@ -31,23 +31,23 @@ Das folgende Diagramm beschreibt den Datenfluss zwischen den Komponenten, wobei 
 
 ```mermaid
 graph TD
-    subgraph Client [Client (Browser)]
+    subgraph Client ["Client (Browser)"]
         User[Benutzer]
         FE[Frontend SPA (React)]
         Crypto[Crypto Engine (WASM/JS)]
         Store[Local Storage / Memory]
     end
 
-    subgraph Infrastructure [Infrastruktur (Kubernetes)]
+    subgraph Infrastructure ["Infrastruktur (Kubernetes)"]
         Ingress[Traefik Ingress / TLS Termination]
         
-        subgraph BackendZone [Backend Zone]
+        subgraph BackendZone ["Backend Zone"]
             API[Backend API (Go)]
             Auth[Auth Handler]
             Vault[Vault Handler]
         end
         
-        subgraph DataZone [Data Zone]
+        subgraph DataZone ["Data Zone"]
             DB[(PostgreSQL)]
             Redis[(Redis Cache)]
         end
