@@ -31,43 +31,36 @@ Das folgende Diagramm beschreibt den Datenfluss zwischen den Komponenten, wobei 
 
 ```mermaid
 graph TD
-    subgraph Client ["Client (Browser)"]
-        User[Benutzer]
-        FE[Frontend SPA (React)]
-        Crypto[Crypto Engine (WASM/JS)]
-        Store[Local Storage / Memory]
-    end
-
-    subgraph Infrastructure ["Infrastruktur (Kubernetes)"]
-        Ingress[Traefik Ingress / TLS Termination]
-        
-        subgraph BackendZone ["Backend Zone"]
-            API[Backend API (Go)]
-            Auth[Auth Handler]
-            Vault[Vault Handler]
-        end
-        
-        subgraph DataZone ["Data Zone"]
-            DB[(PostgreSQL)]
-            Redis[(Redis Cache)]
-        end
-    end
+    User[Benutzer]
+    FE[Frontend SPA (React)]
+    Crypto[Crypto Engine (WASM/JS)]
+    Store[Local Storage / Memory]
+    Ingress[Traefik Ingress / TLS Termination]
+    API[Backend API (Go)]
+    Auth[Auth Handler]
+    Vault[Vault Handler]
+    DB[(PostgreSQL)]
+    Redis[(Redis Cache)]
 
     %% Data Flows
-    User -- "1. Master Password (Input)" --> FE
-    FE -- "2. Derive Key (PBKDF2)" --> Crypto
-    Crypto -- "3. Encrypt Data (AES-GCM)" --> FE
-    FE -- "4. HTTPS Request (Encrypted Payload)" --> Ingress
-    Ingress -- "5. Forward Request" --> API
-    API -- "6. Validate Session" --> Redis
-    API -- "7. Store/Retrieve Encrypted Blob" --> DB
-    
-    %% Trust Boundaries
-    style Client fill:#e1f5fe,stroke:#01579b
-    style Infrastructure fill:#fff3e0,stroke:#ff6f00
-    style DataZone fill:#ffebee,stroke:#b71c1c
-    
-    linkStyle 3 stroke-width:2px,fill:none,stroke:red;
+    User -->|"1. Master Password (Input)"| FE
+    FE -->|"2. Derive Key (PBKDF2)"| Crypto
+    Crypto -->|"3. Encrypt Data (AES-GCM)"| FE
+    FE -->|"4. HTTPS Request (Encrypted Payload)"| Ingress
+    Ingress -->|"5. Forward Request"| API
+    API -->|"6. Validate Session"| Redis
+    API -->|"7. Store/Retrieve Encrypted Blob"| DB
+
+    %% Groupings (visual only, not subgraph)
+    classDef client fill:#e1f5fe,stroke:#01579b;
+    classDef infra fill:#fff3e0,stroke:#ff6f00;
+    classDef data fill:#ffebee,stroke:#b71c1c;
+    class User,FE,Crypto,Store client;
+    class Ingress,API,Auth,Vault infra;
+    class DB,Redis data;
+
+    %% Trust Boundary (visual, not supported as subgraph in GitHub)
+    %% (No direct support for linkStyle in GitHub, so omitted)
 ```
 
 **Erläuterung der Datenflüsse:**
