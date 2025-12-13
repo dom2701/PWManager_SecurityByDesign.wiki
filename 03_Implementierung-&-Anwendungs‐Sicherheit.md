@@ -1,4 +1,4 @@
-# 3. 💻 Implementierung und Anwendungs-Sicherheit
+# 3. Implementierung und Anwendungs-Sicherheit
 
 ## 3.1. Erklärung der Anwendung mit allen Sicherheitsfeatures
 
