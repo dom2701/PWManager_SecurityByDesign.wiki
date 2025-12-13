@@ -26,45 +26,33 @@ Die Infrastruktur wird containerisiert (Docker/Kubernetes) betrieben und trennt 
 ## 2.2. Threat Modeling
 
 ### 2.2.1. Systemmodell mit Data Flow Diagram (DFD)
+<img width="1103" height="695" alt="DataFlowDiagram" src="https://github.com/user-attachments/assets/8979a576-944c-4620-9387-bb1e910e9bdb" />
 
-Das folgende Diagramm beschreibt den Datenfluss zwischen den Komponenten, wobei die Vertrauensgrenzen (Trust Boundaries) hervorgehoben sind.
 
-```mermaid
-flowchart TD
-    User[Benutzer];
-    FE[Frontend SPA (React)];
-    Crypto[Crypto Engine (WASM/JS)];
-    Store[Local Storage / Memory];
-    Ingress[Traefik Ingress / TLS Termination];
-    API[Backend API (Go)];
-    Auth[Auth Handler];
-    Vault[Vault Handler];
-    DB[(PostgreSQL)];
-    Redis[(Redis Cache)];
 
-    User -->|"1. Master Password (Input)"| FE;
-    FE -->|"2. Derive Key (PBKDF2)"| Crypto;
-    Crypto -->|"3. Encrypt Data (AES-GCM)"| FE;
-    FE -->|"4. HTTPS Request (Encrypted Payload)"| Ingress;
-    Ingress -->|"5. Forward Request"| API;
-    API -->|"6. Validate Session"| Redis;
-    API -->|"7. Store/Retrieve Encrypted Blob"| DB;
+## Erklärung der Datenflüsse
 
-    classDef client fill:#e1f5fe,stroke:#01579b;
-    classDef infra fill:#fff3e0,stroke:#ff6f00;
-    classDef data fill:#ffebee,stroke:#b71c1c;
-    class User,FE,Crypto,Store client;
-    class Ingress,API,Auth,Vault infra;
-    class DB,Redis data;
-```
+### User <--> Application
 
-**Erläuterung der Datenflüsse:**
-1.  Der Benutzer gibt sein Master-Passwort im Frontend ein.
-2.  Die Crypto-Engine leitet daraus lokal den Schlüssel ab.
-3.  Daten werden lokal verschlüsselt.
-4.  Nur die verschlüsselten Daten (Ciphertext) verlassen den Client über HTTPS.
-5.  Das Backend empfängt die Daten, kann sie aber nicht lesen.
-6.  Das Backend speichert die verschlüsselten Blobs in der Datenbank.
+1. User sendet verschlüsselte Anfrage an Traefik.
+2. Traefik leitet Anfrage an Frontend Pods weiter.
+3. Traefik leitet API-Anfragen an Backend Pods weiter.
+4. Frontend Pods liefern statische Assets zurück an Traefik.
+5. Backend prüft Gültigkeit der Session in Redis. 
+6. Redis liefert Session-Data zurück an das Backend.
+7. Backend führt Datenbank-Operationen auf PostgreSQL aus.
+8. PostgreSQL liefert Abfrageergebnisse zurück an das Backend.
+9. Backend sendet API-Antworten an Traeffik zurück.
+10. Traefik leitet verschlüsselte Antwort zurück an den User.
+
+### Developer <--> Kubernetes
+
+11. Developer pusht Code-Änderungen zu GitHub.
+12. GitHub benachrichtigt CI/CD über neuen Commit.
+13. CI/CD erstellt Docker-Images aus dem Code.
+14. CI/CD lädt Images in Registry hoch.
+15. Kubernetes zieht neue Images aus der Registry.
+16. CI/CD deployed aktualisierte Pods in Kubernetes.
 
 ### 2.2.2. STRIDE-Bedrohungsanalyse (Tabellarisch)
 
