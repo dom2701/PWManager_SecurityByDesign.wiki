@@ -67,6 +67,98 @@ Die Analyse betrachtet Bedrohungen über die Vertrauensgrenze "Client <-> Backen
 | **R**epudiation | Audit Log / Logging Flow | Benutzer leugnet eine Aktion (z.B. Tresor gelöscht) oder Admin manipuliert Logs. | Nicht umgesetzt | **Vertrauen in Admin**: Logs werden geschrieben, sind aber nicht kryptographisch signiert oder auf WORM-Storage gespeichert. Für den internen Einsatzzweck wird dem Datenbank-Administrator vertraut. |
 | **E**levation of Privilege | API / Frontend / User Input | CSRF-Angriffe zwingen authentifizierten User zu ungewollten Aktionen. | Nicht umgesetzt | **Teilweise Mitigation**: `SameSite=Lax` Cookies bieten einen Basisschutz. Vollständige CSRF-Token-Validierung wurde zugunsten der Entwicklungsgeschwindigkeit zurückgestellt und ist für v2 geplant. |
 
+### 2.2.3. Detaillierte STRIDE-Analyse pro Komponente
+
+#### 2.2.3.1. Komponente: Frontend SPA (React)
+
+| STRIDE | Bedrohung | Beschreibung | Beispielangriff | Vorraussetzungen | Gegenmaßnahmen | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **S**poofing | Phishing / UI Redressing | Angreifer täuscht die Benutzeroberfläche vor, um das Master-Passwort abzugreifen. | Angreifer hostet eine identisch aussehende Seite unter einer ähnlichen Domain (Typosquatting). | Benutzer ruft falsche URL auf. | Schulung der Benutzer, Verwendung von Lesezeichen, Browser-Sicherheitsindikatoren (TLS). | Extern (User) |
+| **T**ampering | Cross-Site Scripting (XSS) | Einschleusen von bösartigem JavaScript, das im Kontext der Anwendung ausgeführt wird. Kritisch für Zero-Knowledge! | Angreifer speichert ein Skript in einem geteilten Notizfeld, das beim Rendern ausgeführt wird und das Master-Passwort aus dem Speicher liest. | Schwachstelle im Rendering oder in einer Abhängigkeit (Supply Chain). | React Escaping (automatisch), Content Security Policy (CSP), Subresource Integrity (SRI), Regelmäßige Dependency-Audits (`npm audit`). | Teilweise (React Default aktiv, CSP/SRI fehlen) |
+| **T**ampering | Manipulation des Client-Codes | Veränderung des ausgelieferten JavaScript-Bundles (Man-in-the-Middle oder Server-Compromise). | Angreifer modifiziert `crypto.js` während der Übertragung, um eine Hintertür einzubauen. | Kontrolle über Netzwerk oder CDN/Server. | HTTPS (TLS), Subresource Integrity (SRI) für externe Skripte. | Implementiert (TLS) |
+| **I**nformation Disclosure | Unsichere Speicherung von Secrets | Persistierung des Master-Passworts oder abgeleiteter Schlüssel im LocalStorage/SessionStorage. | Malware auf dem PC liest `localStorage` aus und stiehlt den Key. | Physischer Zugriff oder XSS. | Secrets nur im flüchtigen Speicher (RAM) halten. Löschen bei Logout/Reload. | Implementiert (Memory-only Design) |
+| **I**nformation Disclosure | Leaking via Browser Cache/History | Sensible Daten verbleiben im Browser-Cache oder in der URL-History. | Master-Passwort wird als URL-Parameter übergeben (`?pw=...`) und landet in der History. | Zugriff auf Browser-History. | POST-Requests für sensible Daten, `Cache-Control: no-store` Header, keine sensiblen Daten in URL. | Implementiert |
+| **D**enial of Service | Client-Side Resource Exhaustion | Überlastung des Browsers durch rechenintensive Operationen. | Angreifer manipuliert PBKDF2-Parameter (z.B. 100 Mio. Iterationen), sodass der Browser einfriert. | Manipulation der Konfiguration vom Server. | Validierung der Krypto-Parameter im Client (Obergrenzen). | Offen |
+| **E**levation of Privilege | Cross-Site Request Forgery (CSRF) | Angreifer zwingt den Browser des Benutzers zu ungewollten Aktionen im authentifizierten Kontext. | Angreifer-Seite sendet POST-Request zum Löschen eines Tresors. | Benutzer ist eingeloggt, keine CSRF-Protection. | `SameSite=Lax/Strict` Cookies, Anti-CSRF Tokens (für State-Changing Operations). | Teilweise (`SameSite` Cookies genutzt) |
+| **R**epudiation | Leugnen von Aktionen | Benutzer bestreitet, eine Aktion (z.B. Tresor löschen) ausgeführt zu haben. | "Ich habe diesen Eintrag nicht gelöscht, das war ein Fehler im System." | Fehlende clientseitige Signatur oder unzureichendes Audit-Log. | Serverseitiges Audit-Log (wer, was, wann). Clientseitige Signatur (technisch aufwendig, hier nicht umgesetzt). | Akzeptiert (Server-Log vertraut) |
+
+#### 2.2.3.2. Komponente: Backend API (Go)
+
+| STRIDE | Bedrohung | Beschreibung | Beispielangriff | Vorraussetzungen | Gegenmaßnahmen | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **S**poofing | Service Impersonation | Ein bösartiger Service gibt sich als Backend-API aus. | Angreifer leitet DNS um oder übernimmt IP, um Credentials abzufangen. | Netzwerk-Kontrolle, fehlende Server-Authentifizierung. | TLS-Zertifikate (Server Identity), HSTS. | Implementiert |
+| **T**ampering | Dependency Confusion / Supply Chain | Kompromittierte Go-Module oder Docker-Base-Images. | Einschleusen von Schadcode über eine manipulierte Library (`go.mod`). | Zugriff auf Public Repos oder Build-Pipeline. | Dependency Pinning (`go.sum`), Vulnerability Scanning (Trivy), Minimal Base Images (Distroless). | Teilweise (`go.sum` vorhanden) |
+| **R**epudiation | Insufficient Logging | Fehlende Protokollierung von Sicherheitsvorfällen verhindert Forensik. | Angreifer probiert Passwörter durch (Brute Force), ohne dass es bemerkt wird. | Logging deaktiviert oder unzureichend. | Strukturiertes Audit-Logging (wer, was, wann), zentrales Log-Management. | Implementiert (Audit-Service) |
+| **I**nformation Disclosure | Error Handling Leaks | Stacktraces oder interne Pfade werden bei Fehlern ausgegeben. | API gibt bei DB-Fehler den SQL-Query und Tabellennamen zurück. | Debug-Modus aktiv, schlechtes Error-Handling. | Generische Fehlermeldungen an Client, detaillierte Logs nur intern (Zap Logger). | Implementiert |
+| **D**enial of Service | Resource Exhaustion | Überlastung von CPU/RAM durch komplexe Anfragen. | Angreifer sendet riesige JSON-Payloads oder initiiert viele TLS-Handshakes. | Kein Rate Limiting, keine Ressourcen-Limits. | Request Size Limits, Timeouts, Rate Limiting (Middleware/Ingress). | Offen (Rate Limiting fehlt) |
+| **E**levation of Privilege | Broken Access Control | Zugriff auf Ressourcen anderer Benutzer durch ID-Manipulation (IDOR). | Ändern der `vault_id` in der URL, um fremden Tresor zu lesen. | Fehlende Autorisierungsprüfung im Handler. | Strikte Besitzprüfung (`CheckOwnership`) bei jedem Zugriff. | Implementiert |
+
+#### 2.2.3.3. Komponente: PostgreSQL Datenbank
+
+| STRIDE | Bedrohung | Beschreibung | Beispielangriff | Vorraussetzungen | Gegenmaßnahmen | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **S**poofing | Unauthorized Access | Zugriff auf DB ohne gültige Credentials. | Angreifer verbindet sich direkt mit Port 5432. | DB-Port öffentlich exponiert, schwaches Passwort. | DB im privaten Subnetz, Zugriff nur via Backend erlaubt (Network Policies), starke Passwörter. | Implementiert (Docker Network) |
+| **T**ampering | Data Corruption | Löschen oder Verändern von Daten durch Malware oder Fehlkonfiguration. | Ransomware verschlüsselt DB-Files. | Zugriff auf Filesystem oder DB-Admin-Rechte. | Regelmäßige Backups, Least Privilege für DB-User. | Offen (Backup-Strategie fehlt) |
+| **R**epudiation | Admin Activity Hiding | DB-Admin manipuliert Daten und löscht Spuren. | Admin löscht User-Tabelle und deaktiviert Logging. | Admin-Rechte auf DB. | Remote Logging (Logs an separaten Server senden), 4-Augen-Prinzip. | Akzeptiert (Vertrauen in Admin) |
+| **I**nformation Disclosure | Data Theft at Rest | Diebstahl der Datenbank-Dateien oder Backups. | Angreifer kopiert Volume-Daten vom Host. | Zugriff auf Host-System. | Encryption at Rest (Filesystem-Level oder DB-Level), Zero-Knowledge (Daten sind eh verschlüsselt). | Implementiert (Zero-Knowledge) |
+| **D**enial of Service | Connection Exhaustion | Aufbrauchen aller verfügbaren DB-Verbindungen. | Backend öffnet zu viele Connections ohne sie zu schließen (Leak). | Schlechtes Connection Pooling. | Connection Pooling (in `sqlx` konfiguriert), Max Connections Limit. | Implementiert |
+| **E**levation of Privilege | Privilege Escalation | Ausnutzen von DB-Schwachstellen für Host-Zugriff. | Exploit in Postgres-Funktion erlaubt Shell-Execution. | Ungepatchte DB-Version. | Regelmäßige Updates, Container als Non-Root User ausführen. | Implementiert (Docker Best Practices) |
+
+#### 2.2.3.4. Komponente: Redis Cache
+
+| STRIDE | Bedrohung | Beschreibung | Beispielangriff | Vorraussetzungen | Gegenmaßnahmen | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **S**poofing | Unauthorized Access | Zugriff auf Redis ohne Authentifizierung. | Angreifer liest alle Session-Keys aus. | Redis oft standardmäßig ohne Passwort ("Protected Mode" aus), Port offen. | Redis Passwort setzen (`requirepass`), Network Isolation. | Implementiert |
+| **T**ampering | Session Manipulation | Verändern von Session-Daten (z.B. `user_id` ändern). | Angreifer ändert seine Session, um Admin zu werden. | Schreibzugriff auf Redis. | Redis Auth, Integritätsschutz (schwer in Redis, daher Zugriffsschutz priorisieren). | Implementiert (Zugriffsschutz) |
+| **R**epudiation | Lack of Audit Trail | Änderungen im Cache werden nicht protokolliert. | Angreifer löscht Sessions anderer User (DoS), keine Spur. | Zugriff auf Redis. | Redis Monitor (Performance-Impact!), Zugriffsschutz priorisieren. | Akzeptiert |
+| **I**nformation Disclosure | Session Leakage | Auslesen aller aktiven Sessions. | Angreifer dumpt Keyspace. | Lesezugriff auf Redis. | TLS für Redis-Traffic (optional), Zugriffsschutz. | Implementiert (Zugriffsschutz) |
+| **D**enial of Service | Memory Exhaustion | Füllen des Speichers, bis Redis abstürzt (OOM). | Erzeugen von Millionen Fake-Sessions. | Keine Eviction Policy, kein Memory Limit. | `maxmemory` Limit konfigurieren, `allkeys-lru` Eviction Policy. | Offen |
+| **E**levation of Privilege | Container Escape | Ausbruch aus dem Redis-Container auf den Host. | Exploit in Redis Lua Engine. | Ungepatchte Version, Container als Root. | Non-Root User, Seccomp Profile, Updates. | Implementiert (Docker) |
+
+#### 2.2.3.5. Datenfluss: User -> Frontend (Input)
+
+| STRIDE | Bedrohung | Beschreibung | Beispielangriff | Vorraussetzungen | Gegenmaßnahmen | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **S**poofing | Impersonation | Unbefugte Nutzung eines unbeaufsichtigten Geräts. | Kollege nutzt offenen Laptop, während User Kaffee holt. | Physischer Zugriff, Session noch aktiv. | Kurze Session-Timeouts, Auto-Logout bei Inaktivität. | Implementiert (AutoLogoutContext) |
+| **T**ampering | Keylogging | Aufzeichnen der Tastatureingaben (Master-Passwort). | Hardware-Keylogger oder Malware auf Client-PC. | Kompromittiertes Endgerät. | Virtuelle Tastatur (begrenzt hilfreich), 2FA/MFA (schützt vor Login auf neuem Gerät, aber nicht vor lokaler Session-Übernahme). | Implementiert (MFA) |
+| **R**epudiation | Input Denial | User bestreitet Eingabe getätigt zu haben. | "Ich habe das Passwort nicht eingegeben." | Keine Zeugen/Logs. | Applikations-Logs (Login-Zeitpunkt), IP-Adresse. | Implementiert |
+| **I**nformation Disclosure | Shoulder Surfing | Beobachten der Passworteingabe. | Person schaut über die Schulter. | Physische Nähe. | Passwort-Feld maskieren (`type="password"`), Sichtschutzfolien (User-Verantwortung). | Implementiert (UI) |
+| **D**enial of Service | Input Blocking | Malware blockiert Eingabefelder oder überlagert UI. | Overlay-Attacke verhindert Login. | Malware auf Client. | Antivirus, OS-Sicherheitsmechanismen. | Extern (User Device) |
+| **E**levation of Privilege | Accessibility Abuse | Malware nutzt A11y-APIs um Rechte zu erlangen/Daten zu lesen. | Screenreader-Malware liest Passwort-Feld. | Malware auf Client. | OS-Permissions prüfen (Mobile), schwer im Web zu verhindern. | Akzeptiert |
+
+#### 2.2.3.6. Datenfluss: Frontend -> Backend (HTTPS)
+
+| STRIDE | Bedrohung | Beschreibung | Beispielangriff | Vorraussetzungen | Gegenmaßnahmen | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **S**poofing | Man-in-the-Middle (MitM) | Angreifer klinkt sich in Verbindung ein. | ARP-Spoofing im öffentlichen WLAN. | Fehlende oder schwache Verschlüsselung. | TLS 1.2/1.3 erzwingen, Starke Cipher-Suites. | Implementiert |
+| **T**ampering | Replay Attack | Wiederholtes Senden einer abgefangenen (verschlüsselten) Anfrage. | Angreifer fängt "Create Vault"-Request ab und sendet ihn erneut. | Keine Replay-Protection (Nonces/Timestamps). | TLS (verhindert Replay auf Netzwerkebene), Nonces in API-Design (optional). | Implementiert (TLS) |
+| **R**epudiation | Request Denial | Client leugnet Senden eines Requests. | "Das Paket kam nicht von mir." | Fehlende Client-Signatur. | TLS Client Auth (mTLS) - hier nicht genutzt. IP-Logging. | Akzeptiert |
+| **I**nformation Disclosure | Traffic Sniffing | Mitlesen von sensiblen Daten (Session-Cookie, Ciphertext). | Wireshark im unverschlüsselten Netz. | Kein HTTPS. | HTTPS Everywhere, HSTS, Secure Cookies. | Implementiert |
+| **D**enial of Service | Flooding / DDoS | Überfluten der Leitung. | Volumetrische Angriffe auf den Ingress. | Ausreichende Bandbreite beim Angreifer. | Upstream DDoS Protection (Cloudflare, AWS Shield). | Extern (Infrastruktur) |
+| **E**levation of Privilege | Parameter Tampering | Manipulation von Parametern im Transit. | Ändern von `{"role": "user"}` zu `{"role": "admin"}` im Body. | Kein Integritätsschutz (TLS fehlt). | TLS (Integrität), Serverseitige Validierung. | Implementiert |
+
+#### 2.2.3.7. Datenfluss: Backend -> PostgreSQL (SQL)
+
+| STRIDE | Bedrohung | Beschreibung | Beispielangriff | Vorraussetzungen | Gegenmaßnahmen | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **S**poofing | Connection Spoofing | Angreifer verbindet sich als Backend zur DB. | IP-Spoofing im internen Netz. | Schwache Netzwerkkontrollen. | mTLS zwischen App und DB, Passwort-Auth. | Implementiert (Passwort) |
+| **T**ampering | SQL Injection | Manipulation der SQL-Query durch User-Input. | Eingabe von `' OR 1=1; --` im Login-Feld. | Unsichere String-Konkatenation im Code. | Prepared Statements / Parameterized Queries (`sqlx`). | Implementiert |
+| **R**epudiation | Transaction Denial | DB oder App leugnen Transaktion. | Inkonsistenz zwischen App-Log und DB-Daten. | Fehlende Transaktionslogs. | WAL (Write Ahead Log) in Postgres, App-Audit-Logs. | Implementiert |
+| **I**nformation Disclosure | Logging of Sensitive Data | SQL-Queries mit Parametern landen im Log. | DB-Log enthält Klartext-Daten (hier nur Ciphertext/Hashes, aber trotzdem unschön). | Logging-Level zu hoch (Debug). | Logging konfigurieren (keine Parameter loggen), Zero-Knowledge (Daten sind eh verschlüsselt). | Implementiert |
+| **D**enial of Service | Slow Queries | Ausführen extrem aufwendiger Queries. | Angreifer triggert Suche, die Full-Table-Scan auslöst. | Fehlende Indizes. | DB-Indizes auf Fremdschlüsseln und Suchfeldern setzen. | Teilweise |
+| **E**levation of Privilege | SQL Injection (EoP) | Nutzung von SQLi zur Rechteausweitung. | `UNION SELECT` um Admin-Passwort-Hash zu lesen. | SQLi-Lücke. | Prepared Statements. | Implementiert |
+
+#### 2.2.3.8. Datenfluss: Backend -> Redis (Internal)
+
+| STRIDE | Bedrohung | Beschreibung | Beispielangriff | Vorraussetzungen | Gegenmaßnahmen | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **S**poofing | Internal MitM | Abfangen der Verbindung im Container-Netzwerk. | Kompromittierter Nachbar-Container sniffed Traffic. | Flaches Netzwerk, ARP-Spoofing möglich. | TLS für Redis (oft Overhead), Network Policies (Isolation). | Teilweise (Isolation) |
+| **T**ampering | Command Injection | Einschleusen von Redis-Befehlen. | CRLF Injection wenn Input ungefiltert an Redis geht. | Unsichere Redis-Library Nutzung. | Nutzung typsicherer Redis-Clients (go-redis). | Implementiert |
+| **R**epudiation | No Audit | Keine Logs über Cache-Zugriffe. | Siehe oben. | - | - | Akzeptiert |
+| **I**nformation Disclosure | Unencrypted Transport | Session-IDs werden im Klartext übertragen (intern). | Siehe oben. | Kein TLS intern. | Risikoakzeptanz im privaten Cluster-Netzwerk oder mTLS (Service Mesh). | Akzeptiert |
+| **D**enial of Service | Connection Flooding | Überlastung der Redis-Verbindungen. | Loop öffnet tausende Connections. | Bug oder Angriff. | Connection Pooling, Max Clients Limit. | Implementiert |
+| **E**levation of Privilege | Lua Sandbox Escape | Ausbruch aus Redis via Lua. | Bösartiges Lua-Skript. | `EVAL` Rechte für User. | `EVAL` deaktivieren oder einschränken (rename-command). | Offen |
+
 ### 2.2.3. Attack Tree (Worst Case: "Compromise Backend")
 Das Szenario betrachtet den Fall, dass ein Angreifer volle Kontrolle über den Backend-Container erlangt (z.B. durch RCE).
 
