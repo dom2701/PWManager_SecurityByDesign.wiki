@@ -54,19 +54,6 @@ Die Infrastruktur wird containerisiert (Docker/Kubernetes) betrieben und trennt 
 15. Kubernetes zieht neue Images aus der Registry.
 16. CI/CD deployed aktualisierte Pods in Kubernetes.
 
-### 2.2.2. STRIDE-Bedrohungsanalyse (Tabellarisch)
-
-Die Analyse betrachtet Bedrohungen über die Vertrauensgrenze "Client <-> Backend" hinweg.
-
-| STRIDE | Komponente / Datenfluss | Bedrohung | Status | Gegenmaßnahme / Begründung |
-| :--- | :--- | :--- | :--- | :--- |
-| **S**poofing | Auth Handler / Login Flow | Angreifer gibt sich als anderer Benutzer aus (Session Hijacking). | Implementiert | **Session Management**: Verwendung von serverseitigen Sessions (Redis) und `HttpOnly` Cookies verhindert Session Hijacking via XSS. Strenge Passwort-Validierung (Argon2id). |
-| **T**ampering | Database / Storage Flow | Manipulation von Passwörtern oder Tresor-Daten in der DB durch Admin oder Angreifer. | Implementiert | **Hashing & Encryption**: Passwörter sind mit Argon2id gehasht. Tresor-Daten sind mit AES-GCM authentifiziert verschlüsselt (erkennen von Manipulation durch Tag-Check beim Entschlüsseln im Client). |
-| **I**nformation Disclosure | Database / Storage Flow | DB-Admin oder Angreifer liest Tresor-Inhalte im Klartext. | Implementiert | **Zero-Knowledge Architektur**: Die Datenbank enthält nur verschlüsselte Blobs. Der Schlüssel verlässt niemals den Client. Selbst bei vollem DB-Zugriff sind die Daten unlesbar. |
-| **D**enial of Service | API Gateway / Ingress Flow | Überlastung der API durch viele Anfragen (Flooding). | Nicht umgesetzt | **Risikoakzeptanz für MVP**: Rate Limiting ist im aktuellen Prototyp nicht implementiert, da der Fokus auf Vertraulichkeit liegt. In Produktion wird dies durch Infrastruktur-Komponenten (z.B. AWS Shield, Nginx Rate Limiting) mitigiert. |
-| **R**epudiation | Audit Log / Logging Flow | Benutzer leugnet eine Aktion (z.B. Tresor gelöscht) oder Admin manipuliert Logs. | Nicht umgesetzt | **Vertrauen in Admin**: Logs werden geschrieben, sind aber nicht kryptographisch signiert oder auf WORM-Storage gespeichert. Für den internen Einsatzzweck wird dem Datenbank-Administrator vertraut. |
-| **E**levation of Privilege | API / Frontend / User Input | CSRF-Angriffe zwingen authentifizierten User zu ungewollten Aktionen. | Nicht umgesetzt | **Teilweise Mitigation**: `SameSite=Lax` Cookies bieten einen Basisschutz. Vollständige CSRF-Token-Validierung wurde zugunsten der Entwicklungsgeschwindigkeit zurückgestellt und ist für v2 geplant. |
-
 ### 2.2.3. Detaillierte STRIDE-Analyse pro Komponente
 
 #### 2.2.3.1. Komponente: Frontend SPA (React)
