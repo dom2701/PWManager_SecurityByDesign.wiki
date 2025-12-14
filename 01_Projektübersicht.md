@@ -60,7 +60,7 @@ Dieser Abschnitt beschreibt den für dieses Projekt verwendeten Tech-Stack, unte
 - Inkonsistente Layouts können zu Phishing-Anfälligkeit führen – Konsistenz ist ein Sicherheits-Feature
 - Breite Kompatibilität mit verschiedenen Browsern und Geräten
 
-### 1.4.3. ☁️ Infrastruktur-Technologien
+### 1.4.3. Infrastruktur-Technologien
 **Redis (Session Store)**
 - In-Memory Datenbank für schnelle, sichere Session-Verwaltung
 - Server-seitige Sessions (nicht im Cookie) – verhindert Cookie-Tampering
