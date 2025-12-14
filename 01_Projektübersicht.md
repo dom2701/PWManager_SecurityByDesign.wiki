@@ -1,4 +1,4 @@
-# 1. 🚀 Projektübersicht und Architektur
+# 1. Projektübersicht und Architektur
 Diese Seite dient als Einstiegspunkt in diese Projektdokumentation. Sie soll eine kurzen und klaren Überblick über das Projekt und die verwendeten Technologien geben. Außerdem werden die wichtigsten Security Requirements kurz aufgelistet und das Architektur Diagramm ermöglicht eine kompakte Darstellung des Projekts.
    
 ## 1.1. Ziel der Webanwendung
@@ -20,7 +20,7 @@ Ziel dieses Projekts ist die Implementierung eines sichern Online-Passwort-Manag
 ## 1.4. Tech-Stack 
 Dieser Abschnitt beschreibt den für dieses Projekt verwendeten Tech-Stack, untergliedert in Backend, Frontend & Infrastruktur und gibt eine kürze Begründung für die getroffene Wahl.
 
-### 1.4.1. 💻 Backend-Technologien
+### 1.4.1. Backend-Technologien
 **Go (Golang)**
 - Sichere, typsichere Sprache mit performanter Ausführung
 - Ausgezeichnete Unterstützung für Kryptographische Operationen via `crypto`-Standardbibliothek
@@ -42,7 +42,7 @@ Dieser Abschnitt beschreibt den für dieses Projekt verwendeten Tech-Stack, unte
 
 ---
 
-### 1.4.2. 🖥️ Frontend-Technologien
+### 1.4.2. Frontend-Technologien
 **React**
 - Automatisches HTML-Escaping in JSX verhindert XSS-Angriffe by default
 - Component-basierte Architektur ermöglicht Sicherheits-Patterns einfach umzusetzen
