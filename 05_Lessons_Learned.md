@@ -1,4 +1,4 @@
-# 5. 📚 Lessons Learned
+# 5. Lessons Learned
 ## Positive Lessons Learned
 
 1. Clientseitige Verschlüsselung war eine gute Entscheidung
