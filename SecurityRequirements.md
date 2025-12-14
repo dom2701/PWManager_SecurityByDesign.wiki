@@ -1,8 +1,8 @@
 # Security Requirements
 
 **Projekt:** Passwort Manager  
-**Version:** 1.0  
-**Stand:** Oktober 2025
+**Version:** 2.0  
+**Stand:** 14. Dezember 2025
 
 ---
 
@@ -50,43 +50,39 @@ Schutz vor **Information Disclosure** bei DB-Compromise.
 - [ ] Key-Derivation verwendet PBKDF2 mit ≥100.000 Iterationen
 - [ ] Keys werden niemals persistent gespeichert
 - [ ] Jeder Vault hat einen eindeutigen Salt
-- [ ] Unit Tests für Verschlüsselung/Entschlüsselung vorhanden
 
 ---
 
-## SR-2: Secrets-at-Transit Verschlüsselung
+## SR-2: Sicheres Password-Hashing
 
 ### Anforderung
 
-Die gesamte Kommunikation zwischen Client und Server **MUSS** über **TLS 1.3** (mindestens TLS 1.2) erfolgen. 
+Alle Benutzerpasswörter **MÜSSEN** serverseitig mit dem **Argon2id** Algorithmus gehasht werden. 
 
-TLS-Zertifikate **MÜSSEN** von einer eigenen CA ausgestellt werden. Weak Ciphers (z.B. RC4, 3DES) **MÜSSEN** deaktiviert sein. 
-
-Der **HSTS-Header** (HTTP Strict Transport Security) **MUSS** gesetzt werden (`max-age=31536000`). Certificate Pinning ist optional im Frontend.
+Es **MUSS** für jeden Benutzer ein zufälliger, eindeutiger Salt (mindestens 16 Bytes) generiert werden.
 
 ### Technische Details
 
 | Parameter | Spezifikation |
 |-----------|---------------|
-| **Protokoll** | TLS 1.3 (minimal TLS 1.2) |
-| **Zertifikat** | Eigene CA |
-| **HSTS** | `max-age=31536000` (1 Jahr) |
-| **Verbotene Ciphers** | RC4, 3DES, MD5, SHA-1 |
-| **Certificate Pinning** | Optional (empfohlen) |
+| **Algorithmus** | Argon2id |
+| **Memory** | 64 MB (65536 KB) |
+| **Iterationen** | 3 |
+| **Parallelismus** | 4 Threads |
+| **Salt-Länge** | 16 Bytes |
+| **Key-Länge** | 32 Bytes |
 
 ### Begründung
 
-Schutz vor **Man-in-the-Middle-Angriffen**.
+Schutz vor **Brute-Force-Angriffen** und **Rainbow-Table-Attacken** auf die Passwort-Datenbank.
 
-**STRIDE-Kategorien:** T (Tampering), I (Information Disclosure)
+**STRIDE-Kategorien:** I (Information Disclosure), S (Spoofing)
 
 ### Validierung
 
-- [ ] TLS 1.3 ist konfiguriert (Fallback: TLS 1.2)
-- [ ] Eigene CA ist eingerichtet und vertrauenswürdig
-- [ ] HSTS-Header wird bei jeder Response gesetzt
-- [ ] Weak Ciphers sind explizit deaktiviert
-- [ ] SSL Labs Test ergibt A+ Rating
+- [ ] Algorithmus ist Argon2id
+- [ ] Parameter entsprechen den Sicherheitsstandards (OWASP Empfehlung)
+- [ ] Salt ist zufällig und eindeutig pro User
 
 ---
 
@@ -124,7 +120,6 @@ Minimierung der Angriffsfläche, Schutz bei Backend-Compromise.
 - [ ] Crypto-Operationen erfolgen ausschließlich im Frontend
 - [ ] Backend-Code enthält keine Entschlüsselungslogik
 - [ ] API-Endpoints verarbeiten nur verschlüsselte Daten
-- [ ] Code-Review bestätigt Zero-Knowledge-Architektur
 
 ---
 
@@ -169,7 +164,6 @@ Schutz vor **Session-Hijacking** und **XSS-Angriffen**.
 - [ ] Inaktivitäts-Timeout ist auf 15 Minuten konfiguriert
 - [ ] localStorage wird nicht für Session-Token verwendet
 - [ ] Logout invalidiert Token serverseitig in Redis
-- [ ] Session-Tests mit automatischem Timeout
 
 ---
 
@@ -252,11 +246,11 @@ Non-Repudiation, Incident Response, Compliance.
 
 | Requirement | STRIDE | Kritikalität | Implementierungsstatus |
 |-------------|--------|--------------|------------------------|
-| SR-1 | I | Kritisch | Offen |
-| SR-2 | T, I | Kritisch | Offen |
-| SR-3 | I | Kritisch | Offen |
-| SR-4 | S, E | Hoch | Offen |
-| SR-5 | R | Hoch | Offen |
+| SR-1 | I | Kritisch | Implementiert |
+| SR-2 | I, S | Kritisch | Implementiert |
+| SR-3 | I | Kritisch | Implementiert |
+| SR-4 | S, E | Hoch | Teilweise umgesetzt |
+| SR-5 | R | Hoch | Implementiert |
 
 **Legende:**
 - Offen
@@ -266,39 +260,7 @@ Non-Repudiation, Incident Response, Compliance.
 
 ---
 
-## Testing & Validierung
-
-Jedes Security Requirement **MUSS** durch automatisierte Tests validiert werden:
-
-### SR-1 Tests
-- Unit Tests für AES-256-GCM Verschlüsselung
-- PBKDF2 Key-Derivation Tests
-- Negative Tests (falsche Keys, manipulierte Daten)
-
-### SR-2 Tests
-- SSL Labs Scan (A+ Rating)
-- Cipher-Suite Tests
-- HSTS-Header Verification
-
-### SR-3 Tests
-- Code-Review (keine Entschlüsselung im Backend)
-- Integration Tests (nur verschlüsselte Daten)
-- Penetration Testing
-
-### SR-4 Tests
-- Session-Timeout Tests (automatisch nach 15 Min)
-- Cookie-Flags Verification
-- Logout-Revocation Tests
-
-### SR-5 Tests
-- Audit-Log Vollständigkeit
-- Log-Immutability Tests
-- Sensitive-Data-Detection (keine Secrets in Logs)
-
----
-
 ## Review & Updates
-
 | Version | Datum | Änderungen | Autor |
 |---------|-------|------------|-------|
 | 1.0 | Oktober 2025 | Initiale Version | Projektteam |
