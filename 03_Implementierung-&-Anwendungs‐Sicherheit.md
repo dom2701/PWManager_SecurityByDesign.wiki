@@ -50,6 +50,8 @@
 *   **3.1.1.3.2. Verwaltung von Secrets zur Laufzeit**
     Die Konfiguration wird beim Start der Anwendung einmalig in eine zentrale `Config`-Struktur geparst. Der Zugriff auf kritische Schlüssel (wie den `EncryptionKey` für MFA) ist auf die Komponenten beschränkt, die diese zwingend benötigen (`AuthHandler`), und erfolgt rein im Arbeitsspeicher.
 
+---
+
 ### 3.1.2. Frontend – Secure Coding & Features
 
 #### 3.1.2.1. Schutz vor Web-Angriffen
@@ -74,6 +76,8 @@
 
 *   **3.1.2.2.2. API-Kommunikation**
     Die gesamte Kommunikation zwischen Frontend und Backend ist für die Nutzung über HTTPS ausgelegt. Sensible Daten (wie Passwörter) werden niemals als URL-Parameter, sondern ausschließlich im JSON-Body von POST-Requests übertragen.
+
+---
 
 ## 3.2. Erklärung aller nicht-sicheren Parts & Begründung
 
