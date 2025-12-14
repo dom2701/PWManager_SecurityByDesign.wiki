@@ -159,7 +159,6 @@ Fehler in früheren Stages verhindern die Ausführung der nachfolgenden Stages.
 * Network Policy
 
 ## 4.2. Reproduzierbarkeit
-* Erläuterung des **Makefile** und der Befehle
 
 ### 4.2.1. Struktur des Repository
 
