@@ -81,10 +81,6 @@
 
 ## 3.2. Erklärung aller nicht-sicheren Parts & Begründung
 
-*   **Fehlendes Rate-Limiting (Known Risk):**
-    *   **Status:** Eine `RateLimitConfig` ist im Code vorbereitet, die entsprechende Middleware ist in der `main.go` jedoch aktuell nicht aktiv eingebunden.
-    *   **Begründung:** Der Fokus der aktuellen Entwicklungsphase lag auf der korrekten Implementierung der kryptografischen Kernelemente. In einer Produktionsumgebung wird Rate-Limiting typischerweise effizienter auf Infrastrukturebene (z.B. Nginx Reverse Proxy, AWS WAF) gehandhabt, um die Applikationslogik zu entlasten.
-
 *   **Abhängigkeit von Client-Side Encryption (Trust on First Use):**
     *   **Status:** Die Sicherheit der Tresor-Daten steht und fällt mit der Integrität des vom Server ausgelieferten JavaScript-Codes (`crypto.js`).
     *   **Begründung:** Dies ist ein fundamentales architektonisches Risiko webbasierter End-to-End-verschlüsselter Anwendungen. Ein kompromittierter Server könnte manipulierten Code ausliefern, der das Master-Passwort abgreift. Dieses Risiko wird durch CSP und strikte Server-Sicherheit minimiert, lässt sich aber ohne native Client-Applikation nicht vollständig eliminieren.
