@@ -23,15 +23,14 @@ Die Infrastruktur wird containerisiert (Docker/Kubernetes) betrieben und trennt 
 *   **PostgreSQL Datenbank**: Relationale Datenbank zur persistenten Speicherung von Benutzerdaten (gehasht), verschlüsselten Tresor-Daten und Audit-Logs. Sie läuft in einem isolierten Netzwerksegment.
 *   **Redis Cache**: In-Memory Key-Value Store. Wird primär für das schnelle Speichern und Abrufen von Session-Informationen verwendet, um die Zustandsbehaftung des Backends zu minimieren.
 
+---
+
 ## 2.2. Threat Modeling
 
 ### 2.2.1. Systemmodell mit Data Flow Diagram (DFD)
 <img width="1103" height="695" alt="DataFlowDiagram" src="https://github.com/user-attachments/assets/8979a576-944c-4620-9387-bb1e910e9bdb" />
 
-
-
-## Erklärung der Datenflüsse
-
+### 2.2.2. Erklärung der Datenflüsse
 ### User <--> Application
 
 1. User sendet verschlüsselte Anfrage an Traefik.
@@ -54,9 +53,11 @@ Die Infrastruktur wird containerisiert (Docker/Kubernetes) betrieben und trennt 
 15. Kubernetes zieht neue Images aus der Registry.
 16. CI/CD deployed aktualisierte Pods in Kubernetes.
 
-### 2.2.3. Detaillierte STRIDE-Analyse pro Komponente
+---
 
-#### 2.2.3.1. Komponente: Frontend SPA (React)
+## 2.3. Detaillierte STRIDE-Analyse pro Komponente
+
+### 2.3.1. Komponente: Frontend SPA (React)
 
 | STRIDE | Bedrohung | Beschreibung | Beispielangriff | Vorraussetzungen | Gegenmaßnahmen | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -73,10 +74,7 @@ Die Infrastruktur wird containerisiert (Docker/Kubernetes) betrieben und trennt 
 *   **Tampering (Teilweise):** CSP und SRI sind komplexe Themen, die für das MVP zurückgestellt wurden, aber für V2 geplant sind.
 *   **Elevation of Privilege (Teilweise):** `SameSite=Lax` bietet bereits guten Schutz gegen CSRF in modernen Browsern. Vollständige Token-Validierung erhöht die Komplexität signifikant.
 
-#### 2.2.3.2. Komponente: Backend API (Go)
-| **R**epudiation | Leugnen von Aktionen | Benutzer bestreitet, eine Aktion (z.B. Tresor löschen) ausgeführt zu haben. | "Ich habe diesen Eintrag nicht gelöscht, das war ein Fehler im System." | Fehlende clientseitige Signatur oder unzureichendes Audit-Log. | Serverseitiges Audit-Log (wer, was, wann). Clientseitige Signatur (technisch aufwendig, hier nicht umgesetzt). | Akzeptiert (Server-Log vertraut) |
-
-#### 2.2.3.2. Komponente: Backend API (Go)
+### 2.3.2. Komponente: Backend API (Go)
 
 | STRIDE | Bedrohung | Beschreibung | Beispielangriff | Vorraussetzungen | Gegenmaßnahmen | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -91,7 +89,7 @@ Die Infrastruktur wird containerisiert (Docker/Kubernetes) betrieben und trennt 
 *   **Tampering (Teilweise):** `go.sum` verhindert Änderungen an direkten Abhängigkeiten. Ein vollständiger Supply-Chain-Schutz (z.B. Sigstore) würde den Rahmen des Projekts sprengen.
 *   **Denial of Service (Offen):** Rate Limiting erfordert eine verteilte State-Verwaltung (Redis), was die Komplexität erhöht. Für das MVP wird das Risiko akzeptiert.
 
-#### 2.2.3.3. Komponente: PostgreSQL Datenbank
+### 2.3.3. Komponente: PostgreSQL Datenbank
 
 | STRIDE | Bedrohung | Beschreibung | Beispielangriff | Vorraussetzungen | Gegenmaßnahmen | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -106,7 +104,7 @@ Die Infrastruktur wird containerisiert (Docker/Kubernetes) betrieben und trennt 
 *   **Tampering (Offen):** Eine umfassende Backup-Strategie (Offsite-Backups, Restore-Tests) ist operativ aufwendig und für die Entwicklungsumgebung nicht priorisiert.
 *   **Repudiation (Akzeptiert):** Das Risiko, dass ein Datenbank-Administrator Logs manipuliert, wird akzeptiert, da dieser ohnehin vollen Zugriff auf die Infrastruktur hat ("Trusted Admin").
 
-#### 2.2.3.4. Komponente: Redis Cache
+### 2.3.4. Komponente: Redis Cache
 
 | STRIDE | Bedrohung | Beschreibung | Beispielangriff | Vorraussetzungen | Gegenmaßnahmen | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -121,7 +119,7 @@ Die Infrastruktur wird containerisiert (Docker/Kubernetes) betrieben und trennt 
 *   **Repudiation (Akzeptiert):** Redis ist ein flüchtiger Speicher. Ein Audit-Trail für jeden Cache-Zugriff würde die Performance massiv beeinträchtigen.
 *   **Denial of Service (Offen):** Eine strikte Memory-Eviction-Policy muss sorgfältig konfiguriert werden, um keine validen Sessions zu löschen. Dies erfordert Lasttests.
 
-#### 2.2.3.5. Datenfluss: User -> Frontend (Input)
+### 2.3.5. Datenfluss: User -> Frontend (Input)
 
 | STRIDE | Bedrohung | Beschreibung | Beispielangriff | Vorraussetzungen | Gegenmaßnahmen | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -136,7 +134,7 @@ Die Infrastruktur wird containerisiert (Docker/Kubernetes) betrieben und trennt 
 *   **Denial of Service (Extern):** Gegen Malware auf dem Endgerät des Benutzers kann die Webanwendung technisch nichts ausrichten.
 *   **Elevation of Privilege (Akzeptiert):** Accessibility-APIs sind notwendig für Barrierefreiheit. Missbrauch durch Malware auf dem Client liegt außerhalb der Kontrolle der Webanwendung.
 
-#### 2.2.3.6. Datenfluss: Frontend -> Backend (HTTPS)
+### 2.3.6. Datenfluss: Frontend -> Backend (HTTPS)
 
 | STRIDE | Bedrohung | Beschreibung | Beispielangriff | Vorraussetzungen | Gegenmaßnahmen | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -151,7 +149,7 @@ Die Infrastruktur wird containerisiert (Docker/Kubernetes) betrieben und trennt 
 *   **Repudiation (Akzeptiert):** Client-Zertifikate (mTLS) sind für Endanwender-Anwendungen unpraktikabel (UX). Das Risiko wird durch andere Auth-Mechanismen mitigiert.
 *   **Denial of Service (Extern):** DDoS-Schutz ist Aufgabe der Infrastruktur (Provider), nicht der Applikationslogik.
 
-#### 2.2.3.7. Datenfluss: Backend -> PostgreSQL (SQL)
+### 2.3.7. Datenfluss: Backend -> PostgreSQL (SQL)
 
 | STRIDE | Bedrohung | Beschreibung | Beispielangriff | Vorraussetzungen | Gegenmaßnahmen | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -165,7 +163,7 @@ Die Infrastruktur wird containerisiert (Docker/Kubernetes) betrieben und trennt 
 **Begründung für nicht/teilweise umgesetzte Maßnahmen:**
 *   **Denial of Service (Teilweise):** Datenbank-Indizes sind gesetzt, aber eine umfassende Query-Optimierung und Timeouts für alle möglichen Queries fehlen noch.
 
-#### 2.2.3.8. Datenfluss: Backend -> Redis (Internal)
+### 2.3.8. Datenfluss: Backend -> Redis (Internal)
 
 | STRIDE | Bedrohung | Beschreibung | Beispielangriff | Vorraussetzungen | Gegenmaßnahmen | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -182,24 +180,158 @@ Die Infrastruktur wird containerisiert (Docker/Kubernetes) betrieben und trennt 
 *   **Information Disclosure (Akzeptiert):** Siehe Spoofing. Vertrauen in die Isolation des Container-Netzwerks.
 *   **Elevation of Privilege (Offen):** Das Härten der Redis-Konfiguration (Deaktivieren gefährlicher Befehle) steht noch aus.
 
-### 2.2.3. Attack Tree (Worst Case: "Compromise Backend")
+---
+
+## 2.4. Attack Tree (Worst Case: "Compromise Backend")
 Das Szenario betrachtet den Fall, dass ein Angreifer volle Kontrolle über den Backend-Container erlangt (z.B. durch RCE).
 
 **Ziel:** Entschlüsselung der Tresore aller Benutzer.
 
 Der Attack Tree ist aufgrund Darstellungsproblemen unter https://github.com/user-attachments/assets/d645b8ad-3c56-4a53-8cce-1fc076d731fe zu finden.
 
-### 2.2.4 Branch-Details
-Hier werden die einzelnen Branches im Detail beschrieben.
+### 2.4.1. Branch-Details
+Hier werden die Gegenmaßnahmen gegen die Bedrohungen der einzelnen Branches im Detail beschrieben.
 
-#### 2.2.4.1 Branch 1: Master Password Stealing
+---
 
-#### 2.2.4.2 Branch 2: Session Hijacking
+#### 2.4.1.1. Branch 1: Master Password Stealing
+##### 2.4.1.1.1. XSS-Angriff zur Extraktion des Master-Passworts
 
-#### 2.2.4.3 Branch 3: Database Breach
+**Bedrohung:** Ein Angreifer injiziert bösartigen JavaScript-Code, um das Master-Passwort abzufangen, das der Benutzer eingibt.
 
-#### 2.2.4.4 Branch 4: Supply Chain Attack
+**Gegenmaßnahme:** 
+- Das Frontend nutzt React, das standardmäßig HTML-Escaping für JSX-Content durchführt
+- Benutzer-Input wird durch React automatisch escaped, bevor er gerendert wird
+- Keine direkten `innerHTML` oder `dangerouslySetInnerHTML`-Operationen für Benutzerdaten
+- Das Passwort-Eingabefeld verwendet `type="password"` mit nativen Browser-Schutzfunktionen
+- Das Passwort wird sofort nach Eingabe client-seitig mit PBKDF2 deriviert und der Klartext wird nicht persistent gespeichert
 
+##### 2.4.1.1.2. Keylogger auf User-Gerät installiert
 
+**Bedrohung:** Malware auf dem Client-Gerät erfasst das Master-Passwort während der Eingabe.
+
+**Gegenmaßnahme:**
+- Das Master-Passwort wird nur lokal verarbeitet und verlässt das Client-Gerät nie im Klartext
+- Das Passwort-Eingabefeld nutzt HTML5 `type="password"`, das vom Browser vor vielen Angriffsformen schützt
+- Die PBKDF2-Derivation erfolgt sofort nach Eingabe in `frontend/src/handlers/authHandlers.ts`
+- Der Klartext wird nicht persistent gespeichert; nur der abgeleitete Schlüssel wird zum Server übertragen
+- Selbst wenn ein Keylogger das Passwort abfängt, müsste der Angreifer zusätzlich die PBKDF2-Derivation (100.000 Iterationen) durchführen
+
+##### 2.4.1.1.3. Phishing zur Erkennung des Master-Passworts
+
+**Bedrohung:** Ein Angreifer erstellt eine gefälschte Kopie der Anwendung und leitet Benutzer dorthin, um das Master-Passwort zu stehlen.
+
+**Gegenmaßnahme:**
+- Die Anwendung ist für HTTPS/TLS konfiguriert in `backend/internal/config/config.go`
+- TLS kann aktiviert werden mit Zertifikat-Pfaden: `c.TLS.Enabled`, `c.TLS.CertPath`, `c.TLS.KeyPath`
+- Ein gültiges SSL/TLS-Zertifikat von einer vertrauenswürdigen Zertifizierungsstelle muss installiert sein
+- HTTP->HTTPS-Redirect wird implementiert, um Benutzer zu sicheren Verbindungen zu leiten
+- Der HSTS-Header kann gesetzt werden, um Browser zu zwingen, nur HTTPS-Verbindungen zu verwenden
+
+---
+
+#### 2.4.1.2. Branch 2: Session Hijacking
+##### 2.4.1.2.1. CSRF-Attacke (Cross-Site Request Forgery)
+
+**Bedrohung:** Ein Angreifer verleitet einen authentifizierten Benutzer, eine böse Website zu besuchen, die versteckte Anfragen an die API sendet.
+
+**Gegenmaßnahme:**
+- CORS-Konfiguration mit Origin-Whitelist wird eingesetzt
+- Nur Anfragen von konfigurierten Origins werden akzeptiert: `Access-Control-Allow-Origin` wird restriktiv gesetzt
+- `Access-Control-Allow-Credentials: true` wird nur bei authentifizierten Requests gesetzt
+- `Access-Control-Allow-Methods` wird auf notwendige HTTP-Verben beschränkt (POST, PUT, DELETE, GET)
+- Anfragen von unerwarteten Origins werden blockiert
+
+##### 2.4.1.2.2. Session-Cookie-Theft
+
+**Bedrohung:** Ein Angreifer stiehlt die Session-Cookie eines Benutzers (z.B. durch XSS oder MITM) und verwendet sie, um sich auszugeben.
+
+**Gegenmaßnahme:**
+- Session-Cookies werden mit `HttpOnly`-Flag gesetzt, wodurch JavaScript nicht auf die Cookie zugreift (XSS-Prävention)
+- Session-Cookies werden mit `Secure`-Flag gesetzt, das nur HTTPS-Übertragung erlaubt
+- Session-IDs werden kryptographisch sicher generiert 
+- Sessions werden server-seitig in Redis gespeichert (nicht im Cookie)
+- Session-IDs haben automatische Timeouts und werden nach Inaktivität gelöscht
+- Beim Laden von Sessions wird ein Validierungsmechanismus durchgeführt
+
+##### 2.4.1.2.3. Man-in-the-Middle (MITM) auf HTTPS
+
+**Bedrohung:** Ein Angreifer auf dem Netzwerk versucht, HTTPS-Verbindungen zu manipulieren oder abzufangen.
+
+**Gegenmaßnahme:**
+- Die Anwendung erzwingt HTTPS/TLS für alle sensitiven Datenübertragungen
+- Ein gültiges SSL/TLS-Zertifikat von einer vertrauenswürdigen Zertifizierungsstelle ist erforderlich
+- Das Backend unterstützt TLS 1.2+ Konfiguration
+- HTTP->HTTPS-Redirect wird durchgeführt (301 oder 308), um Benutzer zu sicheren Verbindungen zu leiten
+- Session-Cookies haben das `Secure`-Flag, das nur HTTPS-Übertragung erlaubt
+- Alle sensitive Daten (Passwörter, Session-Token) werden nur über verschlüsselte Verbindungen übertragen
+
+---
+
+#### 2.4.1.3. Branch 3: Database Breach
+##### 2.4.1.3.1. SQL-Injection auf die Backend-API
+
+**Bedrohung:** Ein Angreifer injiziert SQL-Code über API-Parameter, um die Datenbank zu kompromittieren.
+
+**Gegenmaßnahme:**
+- Durchgehend werden parameterisierte Queries mit dem `sqlx`-Framework verwendet
+- Benutzer-Input wird nie direkt in SQL-Strings konkateniert
+- sqlx führt automatisch Escaping durch und validiert Eingaben
+- Dies verhindert SQL-Injection-Angriffe vollständig
+
+##### 2.4.1.3.2. Direkter Zugriff auf PostgreSQL-Datenbank
+
+**Bedrohung:** Ein Angreifer erhält direkten Zugriff auf PostgreSQL (Port 5432) und kann beliebige SQL-Befehle ausführen.
+
+**Gegenmaßnahme:**
+- PostgreSQL ist in Docker/Kubernetes nur über interne Netzwerke erreichbar, nicht öffentlich exponiert
+- In `docker-compose.backend.yml` ist PostgreSQL nur im internen Netzwerk konfiguriert
+- Datenbankzugriffe erfolgen ausschließlich über die Anwendung
+- Die Datenbankverbindung wird von der Anwendung verwaltet
+- Datenbank-Credentials werden nicht im Code gespeichert, sondern über Environment-Variablen injiziert
+- Alle Datenbankzugriffe erfolgen über authentifizierte API-Endpoints mit Session-Validierung
+- Benutzer können nur ihre eigenen Vaults und Einträge abrufen
+
+##### 2.4.1.3.3. Redis-Session-Cache-Bruch
+
+**Bedrohung:** Ein Angreifer erhält Zugriff auf Redis und kann Session-Daten manipulieren oder stehlen.
+
+**Gegenmaßnahme:**
+- Redis ist in Docker/Kubernetes nur über interne Netzwerke erreichbar, nicht öffentlich exponiert
+- Redis ist nicht auf der öffentlichen IP-Adresse konfiguriert
+- Session-Daten werden server-seitig in Redis gespeichert, aber Session-IDs sind kryptographisch sicher und nicht vorhersehbar
+- Sessions haben automatische TTL (Time-To-Live) und Timeouts
+- Session-IDs können nicht einfach manipuliert werden, da sie nur als zufällige Referenzen gespeichert werden
+- Die Session-ID ist nur eine zufällige 256-Bit-Zahl, die auf Server-Seite validiert wird
+
+---
+
+#### 2.4.1.4. Branch 4: Supply Chain Attack
+##### 2.4.1.4.1. Dependency-Poisoning
+
+**Bedrohung:** Ein Angreifer kompromittiert eine Dependency, die das Projekt verwendet, mit bösartigem Code.
+
+**Gegenmaßnahme:**
+- Go: `go.mod` und `go.sum` sind versionskontrolliert
+  - `go.sum` enthält automatisch Checksummen für alle Dependencies
+  - Genau spezifizierte Versionen werden verwendet (keine `^` oder `~`)
+- npm: `package-lock.json` ist versionskontrolliert
+  - `package-lock.json` enthält Integrität-Checksummen für alle Dependencies
+- Dependencies werden nur aus vertrauenswürdigen Quellen bezogen (pkg.go.dev, npm.org, Maven Central)
+- Änderungen an Checksummen in `go.sum` oder `package-lock.json` werden sofort bemerkt
+
+##### 2.4.1.4.2. Kompromittiertes Docker-Base-Image
+
+**Bedrohung:** Das Docker-Base-Image enthält Malware, Backdoors oder Anfälligkeit.
+
+**Implementierte Gegenmaßnahme:**
+- Base-Images werden nur von vertrauenswürdigen Quellen bezogen (Docker Hub Official Images)
+- In `backend/Dockerfile` und `frontend/Dockerfile` werden spezifische Image-Versionen verwendet, nicht `latest`
+- Beispiele aus den Dockerfiles:
+  - Backend: Go Official Image mit spezifischer Version (z.B. `golang:1.21`)
+  - Frontend: Node Official Image mit spezifischer Version (z.B. `node:20`)
+- Minimale Base-Images reduzieren die Attack-Surface
+- Secrets werden nicht im Dockerfile oder Image eingebunden, sondern über Environment-Variablen injiziert
+- Nur notwendige Dependencies werden installiert (keine zusätzliche Software)
 
 **Fazit:** Durch das Zero-Knowledge-Design ist das Backend selbst kein "Single Point of Failure" für die Vertraulichkeit der gespeicherten Daten, solange der Client-Code vertrauenswürdig bleibt. Der kritische Pfad verlagert sich auf die Integrität der Frontend-Auslieferung (Supply Chain Attack).
