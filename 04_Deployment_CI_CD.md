@@ -160,9 +160,7 @@ Fehler in früheren Stages verhindern die Ausführung der nachfolgenden Stages.
 
 ## 4.2. Reproduzierbarkeit
 
-### 4.2.1. Struktur des Repository
-
-#### 4.2.1.1. Frontend-Verzeichnis (`/frontend/`)
+### 4.2.1. Frontend-Verzeichnis (`/frontend/`)
 ```
 frontend/
 ├── public/                                     📦 STATISCHE ASSETS
@@ -259,7 +257,7 @@ frontend/
 └── README.md                                   📚 Dokumentation
 ```
 
-#### 4.2.1.2. Backend-Verzeichnis (`/backend/`)
+### 4.2.2. Backend-Verzeichnis (`/backend/`)
 ```
 backend/
 ├── cmd/                                        🚀 ENTRY POINTS
