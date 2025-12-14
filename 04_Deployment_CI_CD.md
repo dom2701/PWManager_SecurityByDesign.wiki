@@ -1,4 +1,4 @@
-# 4. ⚙️ Deployment und Reproduzierbarkeit
+# 4. Deployment und Reproduzierbarkeit
 
 ## 4.1. Erklärung des Deployment-Prozesses
 
@@ -153,34 +153,53 @@ Fehler in früheren Stages verhindern die Ausführung der nachfolgenden Stages.
 ---
 
 ### 4.1.2. Kubernetes Security (Least Privilege)
-* Verwendung eines eigenen Namespace
-* Minimaler Service Account
-* Security Context (z.B. `runAsNonRoot: true`, `readOnlyRootFilesystem: true`, etc.)
-* Network Policy
+Die Anwendung wird unter strikter Einhaltung des Least-Privilege-Prinzips in Kubernetes betrieben. Dies minimiert die Angriffsfläche und begrenzt den Schaden im Falle einer Kompromittierung.
+
+#### 4.1.2.1 Namespace-Isolierung
+Die gesamte Anwendung läuft in einem dedizierten Namespace (`pwmanager`). Dies sorgt für eine logische Trennung von anderen Cluster-Ressourcen und ermöglicht granulare Zugriffskontrollen (RBAC) sowie Ressourcen-Quotas.
+
+#### 4.1.2.2 Service Account Security
+* **Automount Service Account Token:** Deaktiviert (`automountServiceAccountToken: false`), wo nicht benötigt.
+* **Rechte:** Der verwendete Service Account hat keinerlei Cluster-Admin-Rechte und darf nur auf absolut notwendige Ressourcen innerhalb des eigenen Namespaces zugreifen.
+
+#### 4.1.2.3 Pod Security Context
+Die Pods sind so konfiguriert, dass sie mit minimalen Rechten laufen:
+* **Non-Root User:** Alle Container laufen als nicht-privilegierter Benutzer (`runAsNonRoot: true`, `runAsUser: 10001`).
+* **Read-Only Filesystem:** Das Root-Dateisystem ist schreibgeschützt (`readOnlyRootFilesystem: true`), um Manipulationen am System zu verhindern. Temporäre Daten werden in `emptyDir`-Volumes geschrieben.
+* **Capabilities Drop:** Alle Linux-Capabilities werden standardmäßig verworfen (`ALL`), und nur explizit benötigte (falls vorhanden) werden hinzugefügt.
+* **Privilege Escalation:** Die Eskalation von Rechten ist deaktiviert (`allowPrivilegeEscalation: false`).
+
+#### 4.1.2.4 Network Policies
+Es gilt ein "Deny-All"-Standard für eingehenden Verkehr (Ingress). Explizite `NetworkPolicies` erlauben nur den notwendigen Datenverkehr:
+* **Ingress:** Der Ingress-Controller darf sowohl den Frontend- als auch den Backend-Service erreichen.
+* **Frontend -> Backend:** Das Frontend darf zusätzlich direkt das Backend auf dem definierten Port ansprechen (z.B. für Server-Side Rendering).
+* **Backend -> DB:** Das Backend darf nur die Datenbank auf dem Datenbank-Port ansprechen.
+* **Backend -> Redis:** Das Backend darf nur den Redis-Cache auf dem Redis-Port ansprechen.
+* **Egress:** Aktuell sind keine Einschränkungen für ausgehenden Verkehr definiert (Standard-Allow).
 
 ## 4.2. Reproduzierbarkeit
 
 ### 4.2.1. Frontend-Verzeichnis (`/frontend/`)
 ```
 frontend/
-├── public/                                     📦 STATISCHE ASSETS
+├── public/                                     STATISCHE ASSETS
 │   └── index.html                              • HTML Entry Point
 │
-├── src/                                        💻 HAUPTANWENDUNGSCODE
+├── src/                                        HAUPTANWENDUNGSCODE
 │   │
-│   ├── components/                             🧩 UI-KOMPONENTEN
-│   │   ├── auth/                               🔐 Authentifizierung
+│   ├── components/                             UI-KOMPONENTEN
+│   │   ├── auth/                               Authentifizierung
 │   │   │   ├── AuthHeader.jsx                  • Header für Auth-Seiten
 │   │   │   ├── AuthLayout.tsx                  • Layout für Login/Register
 │   │   │   ├── LoginForm.tsx                   • Email + Passwort Input
 │   │   │   └── RegisterForm.tsx                • Registrierungs-Formular
 │   │   │
-│   │   ├── layout/                             🎨 Seitenstruktur
+│   │   ├── layout/                             Seitenstruktur
 │   │   │   ├── Footer.jsx                      • App-Footer
 │   │   │   ├── LayoutWrapper.tsx               • Haupt-Layout Wrapper
 │   │   │   └── Navbar.jsx                      • Navigationsleiste
 │   │   │
-│   │   ├── ui/                                 ✨ Generische Komponenten
+│   │   ├── ui/                                 Generische Komponenten
 │   │   │   ├── AuthButtons.tsx                 • Login/Logout Buttons
 │   │   │   └── ThemeToggle.jsx                 • Dark/Light Mode
 │   │   │
@@ -190,10 +209,10 @@ frontend/
 │   │   ├── ProtectedRoute.jsx                  • Route-Schutz für Auth
 │   │   └── VaultEntryModal.jsx                 • Passwort-Eintrag Dialog
 │   │
-│   ├── context/                                🌍 GLOBALER STATE
+│   ├── context/                                GLOBALER STATE
 │   │   └── AutoLogoutContext.jsx               • Auto-Logout nach 15 Min
 │   │
-│   ├── hooks/                                  🪝 CUSTOM LOGIC
+│   ├── hooks/                                  CUSTOM LOGIC
 │   │   ├── useAudit.js                         • Audit-Logs Daten
 │   │   ├── useAutoLogout.js                    • Inaktivitäts-Timer
 │   │   ├── useCrypto.js                        • AES-256 Verschlüsselung
@@ -202,36 +221,36 @@ frontend/
 │   │   ├── useSession.js                       • Session Management
 │   │   └── useVault.js                         • Tresor CRUD
 │   │
-│   ├── pages/                                  📄 SEITEN (ROUTES)
-│   │   ├── Audit/                              📊 Audit-Logs
+│   ├── pages/                                  SEITEN (ROUTES)
+│   │   ├── Audit/                              Audit-Logs
 │   │   │   └── AuditPage.jsx                   • Aktions-Historie
 │   │   │
-│   │   ├── Auth/                               🔐 Authentifizierung
+│   │   ├── Auth/                               Authentifizierung
 │   │   │   ├── ForgotPasswordPage.jsx          • Passwort zurücksetzen
 │   │   │   ├── LoginPage.jsx                   • Login mit Email/Passwort
 │   │   │   └── RegisterPage.jsx                • Neues Konto erstellen
 │   │   │
-│   │   ├── Dashboard/                          🏠 Startseite
+│   │   ├── Dashboard/                          Startseite
 │   │   │   └── DashboardPage.jsx               • Überblick & Statistiken
 │   │   │
-│   │   ├── Settings/                           ⚙️ Benutzereinstellungen
+│   │   ├── Settings/                           Benutzereinstellungen
 │   │   │   └── SettingsPage.jsx                • Profil, Passwort ändern, MFA
 │   │   │
-│   │   └── Vault/                              🔒 Tresore
+│   │   └── Vault/                              Tresore
 │   │       └── VaultPage.jsx                   • Tresore verwalten
 │   │
-│   ├── services/                               🔌 API & LOGIK
-│   │   ├── api/                                🌐 HTTP-Client
+│   ├── services/                               API & LOGIK
+│   │   ├── api/                                HTTP-Client
 │   │   │   ├── client.js                       • Axios Konfiguration
 │   │   │   └── endpoints.js                    • API-URLs
 │   │   │
-│   │   └── auth/                               🔑 Auth-Services
+│   │   └── auth/                               Auth-Services
 │   │       └── index.js                        • Login, Register, etc.
 │   │
-│   ├── types/                                  📝 TYPEN
+│   ├── types/                                  TYPEN
 │   │   └── auth.ts                             • TypeScript Definitionen
 │   │
-│   ├── utils/                                  🛠️ HELFER
+│   ├── utils/                                  HELFER
 │   │   ├── constants.js                        • App-Konstanten
 │   │   ├── crypto.js                           • AES-256 Functions
 │   │   ├── errors.js                           • Error-Handler
@@ -240,60 +259,60 @@ frontend/
 │   │   ├── security.js                         • XSS, CSRF Protection
 │   │   └── validators.js                       • Input-Validierung
 │   │
-│   ├── App.jsx                                 🎯 Root Component
-│   ├── index.css                               🎨 Globale Styles
-│   └── main.jsx                                🚀 Entry Point
+│   ├── App.jsx                                 Root Component
+│   ├── index.css                               Globale Styles
+│   └── main.jsx                                Entry Point
 │
-├── .env.local                                  🔒 UMGEBUNG (PRIVAT)
-├── .env.example                                📋 Env Template
-├── .gitignore                                  🚫 Git Ignore
-├── eslint.config.js                            ✅ Code-Qualität
-├── index.html                                  📄 HTML Shell
-├── package.json                                📦 Dependencies
-├── package-lock.json                           🔒 Lock File
-├── postcss.config.js                           💅 CSS Processing
-├── tailwind.config.js                          🎨 Tailwind Config
-├── vite.config.js                              ⚡ Build Tool
-└── README.md                                   📚 Dokumentation
+├── .env.local                                  UMGEBUNG (PRIVAT)
+├── .env.example                                Env Template
+├── .gitignore                                  Git Ignore
+├── eslint.config.js                            Code-Qualität
+├── index.html                                  HTML Shell
+├── package.json                                Dependencies
+├── package-lock.json                           Lock File
+├── postcss.config.js                           CSS Processing
+├── tailwind.config.js                          Tailwind Config
+├── vite.config.js                              Build Tool
+└── README.md                                   Dokumentation
 ```
 
 ### 4.2.2. Backend-Verzeichnis (`/backend/`)
 ```
 backend/
-├── cmd/                                        🚀 ENTRY POINTS
-│   ├── api/                                    🌐 API Server
+├── cmd/                                        ENTRY POINTS
+│   ├── api/                                    API Server
 │   │   └── main.go                             • Server Startup (Port 8080)
 │   │
-│   └── migrate/                                🗄️ Datenbank Migration
+│   └── migrate/                                Datenbank Migration
 │       └── main.go                             • Migration Tool (up/down/force)
 │
-├── internal/                                   🔒 PRIVATE CODE
+├── internal/                                   PRIVATE CODE
 │   │
-│   ├── auth/                                   🔐 Authentifizierung
+│   ├── auth/                                   Authentifizierung
 │   │   └── session.go                          • Session Manager + Redis Store
 │   │
-│   ├── config/                                 ⚙️ Konfiguration
+│   ├── config/                                 Konfiguration
 │   │   └── config.go                           • Config Loader + Env Parser
 │   │
-│   ├── handlers/                               🎯 HTTP Handler
+│   ├── handlers/                               HTTP Handler
 │   │   ├── auth_handler.go                     • Login, Register, MFA, Password
 │   │   ├── vault_handler.go                    • CRUD für Tresore
 │   │   ├── entry_handler.go                    • CRUD für Einträge
 │   │   └── audit_handler.go                    • Audit-Log Endpoints
 │   │
-│   ├── middleware/                             🔄 HTTP Middleware
+│   ├── middleware/                             HTTP Middleware
 │   │   ├── auth.go                             • JWT/Session Validierung
 │   │   ├── cors.go                             • CORS Policy
 │   │   └── logging.go                          • Request/Response Logging
 │   │
-│   ├── models/                                 📝 Datenstrukturen
+│   ├── models/                                 Datenstrukturen
 │   │   ├── user.go                             • User + Auth Models
 │   │   ├── vault.go                            • Vault Model
 │   │   ├── vault_entry.go                      • Vault Entry Model
 │   │   ├── mfa.go                              • MFA + TOTP Models
 │   │   └── audit.go                            • Audit Log Model
 │   │
-│   ├── repository/                             💾 Datenzugriff
+│   ├── repository/                             Datenzugriff
 │   │   ├── user_repo.go                        • User DB Operations
 │   │   ├── vault_repo.go                       • Vault DB Operations
 │   │   ├── entry_repo.go                       • Entry DB Operations
@@ -302,12 +321,12 @@ backend/
 │   │
 │   └── (no direct /internal files)
 │
-├── pkg/                                        📦 REUSABLE PACKAGES
-│   └── crypto/                                 🔐 Verschlüsselung
+├── pkg/                                        REUSABLE PACKAGES
+│   └── crypto/                                 Verschlüsselung
 │       ├── aes.go                              • AES-256-GCM Encryption
 │       └── argon2.go                           • Argon2id Password Hashing
 │
-├── migrations/                                 🗄️ DATABASE SCHEMA
+├── migrations/                                 DATABASE SCHEMA
 │   ├── 000001_create_users.up.sql              • Users Tabelle
 │   ├── 000001_create_users.down.sql            • Rollback Users
 │   ├── 000002_create_vaults.up.sql             • Vaults Tabelle
@@ -319,16 +338,11 @@ backend/
 │   ├── 000005_create_audit_logs.up.sql         • Audit Logs Tabelle
 │   └── 000005_create_audit_logs.down.sql       • Rollback Audit
 │
-├── docs/                                       📚 API DOKUMENTATION
-│   ├── docs.go                                 • Swagger/OpenAPI Generated
-│   ├── swagger.json                            • OpenAPI JSON
-│   └── swagger.yaml                            • OpenAPI YAML
-│
-├── .env                                        🔒 UMGEBUNG (PRIVAT)
-├── .env.example                                📋 Env Template
-├── go.mod                                      📦 Go Module Definition
-├── go.sum                                      🔒 Dependency Lock
-├── Dockerfile                                  🐳 Container Image
-├── quickstart.md                               📖 Setup Dokumentation
-└── api                                         🏃 Compiled Binary (nach build)
+├── .env                                        UMGEBUNG (PRIVAT)
+├── .env.example                                Env Template
+├── go.mod                                      Go Module Definition
+├── go.sum                                      Dependency Lock
+├── Dockerfile                                  Container Image
+├── quickstart.md                               Setup Dokumentation
+└── api                                         Compiled Binary (nach build)
 ```
